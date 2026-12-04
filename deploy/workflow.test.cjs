@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const workflowPath = path.join(__dirname, '..', '.github', 'workflows', 'release-jicofo.yml');
 
-test('manual release allocates and commits version before Maven archive build and release', async () => {
+test('manual release allocates and commits version before Maven build and publishes CloudMeet tarball', async () => {
   const workflow = await fs.readFile(workflowPath, 'utf8');
   const jobs = workflow.slice(workflow.indexOf('\njobs:'));
   assert.match(workflow, /workflow_dispatch:/);
@@ -14,11 +14,17 @@ test('manual release allocates and commits version before Maven archive build an
   assert.match(workflow, /git push origin HEAD:main/);
   assert.match(workflow, /mvn --batch-mode install/);
   assert.match(workflow, /jicofo\/target\/jicofo-1\.1-SNAPSHOT-archive\.zip/);
+  assert.match(workflow, /unzip -q jicofo\/target\/jicofo-1\.1-SNAPSHOT-archive\.zip/);
+  assert.match(workflow, /tar -czf .*cloudmeet-jicofo-\$VERSION\.tar\.gz/);
+  assert.match(workflow, /cloudmeet-jicofo-\$VERSION\.tar\.gz/);
+  assert.match(workflow, /tar -czf/);
   assert.match(workflow, /gh release create/);
-  assert.match(workflow, /jicofo-\$VERSION-archive\.zip/);
+  assert.match(workflow, /cloudmeet-jicofo-\$VERSION\.tar\.gz/);
   assert.match(workflow, /permissions:\s*\n\s+contents: write/);
   assert.match(workflow, /concurrency:\n\s+group: jicofo-release\n\s+cancel-in-progress: false/);
-  const skill = await fs.readFile(path.join(__dirname, '..', 'skills', 'jitsi-jicofo-help', 'SKILL.md'), 'utf8');
+  const skill = await fs.readFile(path.join(__dirname, '..', 'skills', 'cloudmeet-jicofo-help', 'SKILL.md'), 'utf8');
+  assert.match(skill, /Deployment settings are not build\/release prerequisites/);
+  assert.match(skill, /if they want to deploy/);
   assert.match(skill, /owner: "stevenzxs", repo: "jicofo"/);
   assert.doesNotMatch(skill, /owner: "jitsi", repo: "jicofo"/);
   assert.doesNotMatch(workflow, /\b(?:ssh|scp|deploy-jicofo\.sh)\b/i);

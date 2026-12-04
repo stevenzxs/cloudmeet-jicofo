@@ -65,18 +65,20 @@ jobs:
       - name: Build Maven archive
         run: mvn --batch-mode install
 
-      - name: Stage release archive
+      - name: Package CloudMeet tarball
         shell: bash
         env:
           VERSION: ${{ needs.allocate.outputs.version }}
         run: |
-          cp jicofo/target/jicofo-1.1-SNAPSHOT-archive.zip "$RUNNER_TEMP/jicofo-$VERSION-archive.zip"
+          mkdir -p "$RUNNER_TEMP/jicofo-package"
+          unzip -q jicofo/target/jicofo-1.1-SNAPSHOT-archive.zip -d "$RUNNER_TEMP/jicofo-package"
+          tar -czf "$RUNNER_TEMP/cloudmeet-jicofo-$VERSION.tar.gz" -C "$RUNNER_TEMP/jicofo-package" .
 
       - name: Upload archive artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jicofo-archive
-          path: ${{ runner.temp }}/jicofo-${{ needs.allocate.outputs.version }}-archive.zip
+          name: cloudmeet-jicofo
+          path: ${{ runner.temp }}/cloudmeet-jicofo-${{ needs.allocate.outputs.version }}.tar.gz
           if-no-files-found: error
 
   publish-release:
@@ -86,11 +88,11 @@ jobs:
       - name: Download archive artifact
         uses: actions/download-artifact@v4
         with:
-          name: jicofo-archive
+          name: cloudmeet-jicofo
           path: release-assets
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.allocate.outputs.version }}
-        run: gh release create "v$VERSION" "release-assets/jicofo-$VERSION-archive.zip" --repo "$GITHUB_REPOSITORY" --title "Jicofo $VERSION" --generate-notes
+        run: gh release create "v$VERSION" "release-assets/cloudmeet-jicofo-$VERSION.tar.gz" --repo "$GITHUB_REPOSITORY" --title "CloudMeet Jicofo $VERSION" --generate-notes

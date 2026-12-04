@@ -18,3 +18,11 @@ test('deployment script validates all settings, archive and local tools before S
   assert.ok(archiveCheck < remoteMutation);
   assert.ok(commandCheck < remoteMutation);
 });
+
+
+test('deployment script extracts the published CloudMeet tar.gz asset', async () => {
+  const script = await fs.readFile(scriptPath, 'utf8');
+  assert.match(script, /\.tar\.gz/);
+  assert.match(script, /tar -xzf/);
+  assert.doesNotMatch(script, /unzip -oq/);
+});
