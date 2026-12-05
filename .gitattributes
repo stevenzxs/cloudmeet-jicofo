@@ -1,1 +1,4 @@
 *.java text eol=lf diff=java
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker/rootfs/** text eol=lf
